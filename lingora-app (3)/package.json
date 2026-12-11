@@ -1,8 +1,0 @@
-{
-  "name": "philologia-lingora",
-  "version": "1.1.0",
-  "description": "Philologia - 45 Languages A1-C2 Interactive Language Learning App",
-  "scripts": {
-    "build": "node scripts/build-www.mjs"
-  }
-}
