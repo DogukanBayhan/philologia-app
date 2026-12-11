@@ -3605,10 +3605,13 @@
         const raw = String(text || '');
         if (!raw) return [];
         if (/\s/.test(raw.trim())) return raw.split(/(\s+)/).filter(Boolean);
-        const chars = Array.from(raw);
-        const chunks = [];
-        for (let i = 0; i < chars.length; i += 2) chunks.push(chars.slice(i, i + 2).join(''));
-        return chunks;
+        if (/[\u3040-\u30FF\u4E00-\u9FFF\u0E00-\u0E7F]/.test(raw)) {
+          const chars = Array.from(raw);
+          const chunks = [];
+          for (let i = 0; i < chars.length; i += 2) chunks.push(chars.slice(i, i + 2).join(''));
+          return chunks;
+        }
+        return [raw];
       },
       renderHighlightTokens(text) {
         const tokens = this._tokenize(text);
@@ -4698,11 +4701,14 @@
         } else if (sentence && sentence.includes(' ')) {
           baseTokens = sentence.trim().split(/\s+/);
         } else if (sentence) {
-          // Handle script languages without spaces (Japanese, Chinese, Thai)
-          const chars = Array.from(sentence.trim());
-          const chunkSize = chars.length <= 6 ? 1 : (chars.length <= 12 ? 2 : 3);
-          for (let i = 0; i < chars.length; i += chunkSize) {
-            baseTokens.push(chars.slice(i, i + chunkSize).join(''));
+          if (langCode === 'ja' || langCode === 'zh' || langCode === 'th') {
+            const chars = Array.from(sentence.trim());
+            const chunkSize = chars.length <= 6 ? 1 : (chars.length <= 12 ? 2 : 3);
+            for (let i = 0; i < chars.length; i += chunkSize) {
+              baseTokens.push(chars.slice(i, i + chunkSize).join(''));
+            }
+          } else {
+            baseTokens = [sentence.trim()];
           }
         }
         const targetLower = new Set(baseTokens.map(w => w.toLowerCase()));
@@ -5005,7 +5011,7 @@
           }
           tokens = tokens.filter(Boolean);
         }
-        const finalWords = tokens.length >= 2 ? tokens : (chosen.t.length >= 4 ? [chosen.t.slice(0, Math.ceil(chosen.t.length / 2)), chosen.t.slice(Math.ceil(chosen.t.length / 2))] : [chosen.t]);
+        const finalWords = (tokens.length >= 2 || (langCode !== 'ja' && langCode !== 'zh' && langCode !== 'th')) ? (tokens.length ? tokens : [chosen.t]) : (chosen.t.length >= 4 ? [chosen.t.slice(0, Math.ceil(chosen.t.length / 2)), chosen.t.slice(Math.ceil(chosen.t.length / 2))] : [chosen.t]);
         return {
           target: chosen.t,
           src: chosen.s,
